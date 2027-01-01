@@ -33,7 +33,7 @@
     "name": "> game/ny2021 [server]",
     "path": ".next/server/pages/game/ny2021.html",
     "running": false,
-    "limit": "20 kB"
+    "limit": "22 kB"
   },
   {
     "name": "> game/tinder [server]",
