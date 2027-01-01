@@ -49,6 +49,8 @@ npm run deploy-dev-from-local   # Deploy to dev environment
 npm run deploy-prod-from-local  # Deploy to production
 ```
 
+New Docker-based servers are being prepared in [babajka/deploy](https://github.com/babajka/deploy). CI (`.github/workflows/image.yml`) builds their images from `Dockerfile`, one per environment.
+
 ## Code Style Guidelines
 
 ### General
