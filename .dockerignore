@@ -1,0 +1,12 @@
+.git
+.github
+.next
+.cache
+node_modules
+bin/deploy
+pm2-config.json
+v3
+.env
+*.log
+# downloaded during the build
+data/*.json

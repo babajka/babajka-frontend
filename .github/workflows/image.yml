@@ -1,0 +1,57 @@
+name: docker image
+
+# Pull requests only build and try the image. Pushes to master also publish it to ghcr.io, tagged
+# <commit SHA>-staging and <commit SHA>-production. Nothing is deployed from here:
+# see https://github.com/babajka/deploy.
+on:
+  push:
+    branches: [master]
+    paths-ignore: ['v3/**']
+  pull_request:
+    paths-ignore: ['v3/**']
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - env: staging
+            backend: https://api.wir.by
+          - env: production
+            backend: https://api-prod.wir.by
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}:${{ github.sha }}-${{ matrix.env }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - name: build
+        env:
+          BABAJKA_GOOGLE_API_KEY: ${{ secrets.BABAJKA_GOOGLE_API_KEY }}
+        run: |
+          docker build -t "$IMAGE" \
+            --build-arg WIR_ENV=${{ matrix.env }} --build-arg BACKEND_URL=${{ matrix.backend }} \
+            --secret id=google_key,env=BABAJKA_GOOGLE_API_KEY .
+
+      - name: check that the home page renders
+        # an arbitrary user, like on the servers
+        run: |
+          docker run -d --name app --user 1500:1500 -p 3000:3000 \
+            -e BACKEND_URL=${{ matrix.backend }} "$IMAGE"
+          curl --fail --silent --show-error --output /dev/null \
+            --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3000/be \
+            || { docker logs app; exit 1; }
+
+      - name: publish
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker push "$IMAGE"
