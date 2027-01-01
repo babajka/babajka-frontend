@@ -13,8 +13,11 @@ COPY . .
 RUN --mount=type=secret,id=google_key,required=true \
   export BABAJKA_GOOGLE_API_KEY="$(cat /run/secrets/google_key)" \
   && node bin/fetchDict.js && node bin/fetchTeam.js
-# Both are built into the pages, so staging and production need separate images. The build
-# prerenders the home page and games from BACKEND_URL, so that API must be up.
+# `next build` uses these two settings, and changing them when the container starts doesn't redo it:
+# - WIR_ENV (staging or production) is compiled into the pages, e.g. staging pages get `noindex`.
+#   That's why staging and production each need their own image.
+# - BACKEND_URL is the API that `next build` calls to generate the home page and the game pages.
+#   If that API is down, the build fails.
 ARG WIR_ENV
 ARG BACKEND_URL
 RUN test "$WIR_ENV" = staging || test "$WIR_ENV" = production
